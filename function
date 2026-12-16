@@ -1,0 +1,15 @@
+$alphabet = array('a','b','c','�~M','d','e','f','g','h','i','j','k','l','m','n','o','p','r','s','š','t','u','v','z','ž');
+
+  foreach($alphabet as $letter) {
+
+        foreach($list as $page) {
+                $pattern = "^".$letter;
+                $title = mb_strtolower($page[1]);
+                if (mb_ereg($pattern,$title)) {
+                        $sortedlist[] = $page[1];
+                }
+        }
+  }
+
+  $list = $sortedlist;
+

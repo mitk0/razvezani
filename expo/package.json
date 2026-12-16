@@ -1,0 +1,25 @@
+{
+  "name": "rj-export",
+  "version": "0.0.1",
+  "description": "Izvoz gesel slovarja Razvezani jezik v XML obliko",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "razvezani",
+    "jezik",
+    "izvoz",
+    "xml"
+  ],
+  "author": "mi.tko",
+  "license": "ISC",
+  "dependencies": {
+    "mysql": "^2.14.1",
+    "riot": "^3.7.0",
+    "slug": "^0.9.1",
+    "xml-flow": "^1.0.4",
+    "xml-stream": "^0.4.5",
+    "xml-streamer": "^1.1.0"
+  }
+}

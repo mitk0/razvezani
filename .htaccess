@@ -1,0 +1,5 @@
+RewriteEngine on
+
+RewriteCond %{HTTP_HOST}   !^razvezanijezik\.org
+RewriteRule ^/?(.*)         http://razvezanijezik.org/$1 [L,R,QSA]
+

@@ -1,0 +1,4 @@
+AuthUserFile /home/ddr/razvezanijezik/admin/.htpass
+AuthName EnterPassword
+AuthType Basic
+require valid-user
