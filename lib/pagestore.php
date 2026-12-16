@@ -10,7 +10,7 @@ class PageStore
 {
   var $dbh;
 
-  function PageStore()
+  function __construct()
   {
     global $DBPersist, $DBServer, $DBUser, $DBPasswd, $DBName;
 

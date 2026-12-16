@@ -15,8 +15,10 @@ class WikiPage
   var $mutable = 1;                     // Whether page may be edited.
   var $exists = 0;                      // Whether page already exists.
   var $db;                              // Database object.
+  var $keywords = '';
+  var $length = 0;
 
-  function WikiPage($db_, $name_ = '')
+  function __construct($db_, $name_ = '')
   {
     $this->db = $db_;
     $this->name = $name_;

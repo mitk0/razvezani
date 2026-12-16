@@ -29,10 +29,10 @@ function action_prefs()
 
 
 
-    ereg("([[:digit:]]*)", $rows, $result);
+    preg_match("/([[:digit:]]*)/", $rows, $result);
     if(($rows = $result[1]) <= 0)
       { $rows = 20; }
-    ereg("([[:digit:]]*)", $cols, $result);
+    preg_match("/([[:digit:]]*)/", $cols, $result);
     if(($cols = $result[1]) <= 0)
       { $cols = 65; }
     if(strcmp($auth, "") != 0)

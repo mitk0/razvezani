@@ -133,8 +133,8 @@ $RateEdit   = 20;
 
 // $TempDir determines the location of temp files used for computing diffs.
 // The default makes a choice based on the environment
-$TempDir = isset($_ENV['TMP'])  ? $_ENV['TMP'] :
-             isset($_ENV['TEMP']) ? $_ENV['TEMP'] : "/tmp";
+$TempDir = isset($_ENV['TMP']) ? $_ENV['TMP'] :
+             (isset($_ENV['TEMP']) ? $_ENV['TEMP'] : "/tmp");
 
 // $DiffCmd determines what command to run to compute diffs.
 $DiffCmd = '/usr/bin/diff';

@@ -19,14 +19,14 @@ if($AdminEnabled != 1)
 $REMOTE_ADDR = isset($_SERVER['REMOTE_ADDR'])
                ? $_SERVER['REMOTE_ADDR'] : '';
 
- $locking  = 0+$_REQUEST['locking'];
- $blocking  = 0+$_REQUEST['blocking'];
- 
- $Block  = $_REQUEST['Block'];
- $Unblock  = $_REQUEST['Unblock'];
- $Save    = $_REQUEST['Save'];
- $address = $_REQUEST['address'];
- $count = 0+$_REQUEST['count'];
+ $locking  = 0+($_REQUEST['locking'] ?? 0);
+ $blocking  = 0+($_REQUEST['blocking'] ?? 0);
+
+ $Block  = $_REQUEST['Block'] ?? '';
+ $Unblock  = $_REQUEST['Unblock'] ?? '';
+ $Save    = $_REQUEST['Save'] ?? '';
+ $address = $_REQUEST['address'] ?? '';
+ $count = 0+($_REQUEST['count'] ?? 0);
 
 //echo 'before<pre>'.print_r($_REQUEST,1).'</pre>';
 

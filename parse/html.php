@@ -128,9 +128,9 @@ function html_table_start($args)
     $extraStr = '';
 
     // Split and parse CurlyOptions
-    $options = split(',', $args);
+    $options = explode(',', $args);
     foreach ($options as $opt) {
-      list($name, $value) = split('=', $opt);
+      list($name, $value) = explode('=', $opt);
       // Only use the Table-options
       if ($name[0]=='T') {
         if ($name[1]=='c') { // TClass - Class of <table>
@@ -160,9 +160,9 @@ function html_table_row_start($args)
     $extraStr = '';
 
     // Split and parse CurlyOptions
-    $options = split(',', $args);
+    $options = explode(',', $args);
     foreach ($options as $opt) {
-      list($name, $value) = split('=', $opt);
+      list($name, $value) = explode('=', $opt);
       // Only use the Row-options
       if ($name[0]=='R') {
         if ($name[1]=='c') { // RClass - Class of <row>
@@ -180,17 +180,18 @@ function html_table_row_start($args)
 }
 function html_table_row_end()
   { return '</tr>'; }
-function html_table_cell_start($span = 1, $args)
+function html_table_cell_start($span = 1, $args = '')
 {
+  $extraStr = '';
 
   if ($args != '') {
     $styleStr = '';
 
-    $options = split(',', $args);
+    $options = explode(',', $args);
 
     // Parse CurlyOptions
     foreach ($options as $opt) {
-      list($name, $value) = split('=', $opt);
+      list($name, $value) = explode('=', $opt);
       if ($name[0]=='T' or $name[0]=='R') {
         continue; //Was either a row or table option
       }
@@ -350,7 +351,7 @@ function html_fullhistory($page, $count)
 function html_parents_top($path)
 {
   $ret = ''; $topDir='';
-  foreach (split('/', $path) as $subDir) {
+  foreach (explode('/', $path) as $subDir) {
     $ret .= html_ref($topDir . $subDir, $subDir) . '/ ';
     $topDir .= $subDir . '/';
   };

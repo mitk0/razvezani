@@ -42,7 +42,7 @@ function template_view($args)
 <div align="right" style="color:#ddd"><br /><br /><!-- -- <? echo strlen(strip_tags($args['html'])); ?> -- -->
 </div>
 <?php
-if ($args['skrbina'] AND !ereg("(.*)(PosebnaStran)(.*)",$args['keywords']) AND !ereg("(.*)/pripomni$", $args['page'])) {
+if ($args['skrbina'] AND !preg_match("/(.*)(PosebnaStran)(.*)/",$args['keywords']) AND !preg_match("#(.*)/pripomni$#", $args['page'])) {
 	
 	$html = <<<EOH
 <table id="tabelca4"><tr><td>
@@ -54,7 +54,7 @@ EOH;
 
 
 // keywords ////////////////////////////////
-if (ereg("(.*)(PosebnaStran)(.*)",$args['keywords'])) {
+if (preg_match("/(.*)(PosebnaStran)(.*)/",$args['keywords'])) {
 	/* Posebna Stran, don't display anything */
 } elseif ($args['keywords']) {
   $kwda = explode(',',str_replace(', ',',',$args['keywords']));

@@ -41,14 +41,16 @@ function pre_parser($text)
 // need to be parsed in this section as well
 
   // Parse the code sections, to escape them from the line control
-  $text = preg_replace("/\n\s*<((?:php)?code)>\s*\n(.*\n)\s*<\\/\\1>\s*(?=\n|$)/Usei", 
-                       "q1('\n').code_token('\\1',q1('\\2'))", $text); 
+  $text = preg_replace_callback("/\n\s*<((?:php)?code)>\s*\n(.*\n)\s*<\\/\\1>\s*(?=\n|$)/Usi",
+                       function ($m) { return "\n".code_token($m[1], $m[2]); },
+                       $text);
 
   // Concatenate lines ending in a single \
   $text = preg_replace("/([^\\\])\\\\\n\s*/s", " ", $text);
 
   // Insert page breaks to lines ending in a double \
-  $text = preg_replace("/\\\\\\\\\n\s*/se", "new_entity(array('newline'))", 
+  $text = preg_replace_callback("/\\\\\\\\\n\s*/s",
+                       function ($m) { return new_entity(array('newline')); },
                        $text);
   return $text;
 }
@@ -70,7 +72,10 @@ function parse_elem_flag($text)
   global $FlgChr;
 
   // Hide element flags (0xFF) from view.
-  return preg_replace('/' . $FlgChr . '/e', "new_entity(array('raw', '$FlgChr'))", $text, -1);
+  return preg_replace_callback('/' . $FlgChr . '/', function ($m) {
+    global $FlgChr;
+    return new_entity(array('raw', $FlgChr));
+  }, $text);
 }
 
 function new_entity($array,$blockElem=true)
@@ -88,13 +93,13 @@ function parse_wikiname($text, $validate = 0)
   if(!$EnableWikiLinks) { return $text; }
 
   if($validate)
-    { $ptn = "/(^|[^A-Za-z])(\\/?$LinkPtn)(())(\"\")?/e"; }
+    { $ptn = "/(^|[^A-Za-z])(\\/?$LinkPtn)(())(\"\")?/"; }
   else
-    { $ptn = "/(^|[^A-Za-z])(!?\\/?$LinkPtn)((\#[A-Za-z]([-A-Za-z0-9_:.]*[-A-Za-z0-9_])?)?)(\"\")?/e"; }
+    { $ptn = "/(^|[^A-Za-z])(!?\\/?$LinkPtn)((\#[A-Za-z]([-A-Za-z0-9_:.]*[-A-Za-z0-9_])?)?)(\"\")?/"; }
 
-  return preg_replace($ptn,
-                      "q1('\\1').wikiname_token(q1('\\2'),'\\3')",
-                      $text, -1);
+  return preg_replace_callback($ptn, function ($m) {
+    return ($m[1] ?? '').wikiname_token($m[2] ?? '', $m[3] ?? '');
+  }, $text);
 }
 
 function wikiname_token($name, $anchor)
@@ -123,16 +128,16 @@ function parse_freelink($text, $validate = 0)
 
   if($validate)
   {
-    $ptn = "/\\(\\(([^\\|\\)]+)()()\\)\\)/e";
+    $ptn = "/\\(\\(([^\\|\\)]+)()()\\)\\)/";
   }
   else
   {
-    $ptn = "/(!?\\(\\(([^\\|\\)]+)(\\|[^\\)#]+)?(\\#[A-Za-z][-A-Za-z0-9_:.]*)?()\\)\\))/e";
+    $ptn = "/(!?\\(\\(([^\\|\\)]+)(\\|[^\\)#]+)?(\\#[A-Za-z][-A-Za-z0-9_:.]*)?()\\)\\))/";
   }
 
-  return preg_replace($ptn,
-                      "freelink_token(q1('\\2'), q1('\\3'), '\\4', '', '\\1')",
-                      $text, -1);
+  return preg_replace_callback($ptn, function ($m) {
+    return freelink_token($m[2] ?? '', $m[3] ?? '', $m[4] ?? '', '', $m[1] ?? '');
+  }, $text);
 }
 
 function freelink_token($link, $appearance, $anchor, $anchor_appearance, $nolink)
@@ -171,9 +176,11 @@ function parse_interwiki($text)
 {
   global $InterwikiPtn;
 
-  return preg_replace("/(^|[^A-Za-z])($InterwikiPtn)(?=\$|[^\\/=&~A-Za-z0-9])/e",
-                      "q1('\\1').interwiki_token(q1('\\3'),q1('\\4')).q1('\\5')",
-                      $text, -1);
+  return preg_replace_callback("/(^|[^A-Za-z])($InterwikiPtn)(?=\$|[^\\/=&~A-Za-z0-9])/",
+                      function ($m) {
+                        return ($m[1] ?? '').interwiki_token($m[3] ?? '', $m[4] ?? '').($m[5] ?? '');
+                      },
+                      $text);
 }
 
 function interwiki_token($prefix, $ref)
@@ -192,8 +199,9 @@ function parse_hyperlink_ref($text)
 {
   global $UrlPtn,$InterwikiPtn;
 
-  return preg_replace("/\\[($UrlPtn|$InterwikiPtn)]/Ue",
-                      "url_token(q1('\\1'), '')", $text, -1);
+  return preg_replace_callback("/\\[($UrlPtn|$InterwikiPtn)]/U",
+                      function ($m) { return url_token($m[1] ?? '', ''); },
+                      $text);
 }
 function image_search($text) 
 {
@@ -207,17 +215,20 @@ function image_search($text)
 function parse_hyperlink_description($text)
 {
   global $UrlPtn, $InterwikiPtn;
-  return preg_replace("/\\[($UrlPtn|$InterwikiPtn) ([^]]+)]/e",
-                      "url_token(q1('\\1'),image_search('\\4'))", 
-                      $text, -1);
+  return preg_replace_callback("/\\[($UrlPtn|$InterwikiPtn) ([^]]+)]/",
+                      function ($m) { return url_token($m[1] ?? '', image_search($m[4] ?? '')); },
+                      $text);
 }
 
 function parse_hyperlink($text)
 {
   global $UrlPtn, $InterwikiPtn;
 
-  return preg_replace("/(^|[^A-Za-z])($UrlPtn|$InterwikiPtn)(?=\$|[^\\/?=&~A-Za-z0-9])/e",
-                      "q1('\\1').url_token(q1('\\2'), q1('\\2')).q1('\\5')", $text, -1);
+  return preg_replace_callback("/(^|[^A-Za-z])($UrlPtn|$InterwikiPtn)(?=\$|[^\\/?=&~A-Za-z0-9])/",
+                      function ($m) {
+                        $url = $m[2] ?? '';
+                        return ($m[1] ?? '').url_token($url, $url).($m[5] ?? '');
+                      }, $text);
 }
 
 function url_token($value, $display)
@@ -247,15 +258,17 @@ function url_token($value, $display)
 
 function parse_macros($text)
 {
-  return preg_replace('/\\[\\[([^] ]+( [^]]+)?)]]/e',
-                      "macro_token(q1('\\1'), q1('\\3'))", $text, -1);
+  return preg_replace_callback('/\\[\\[([^] ]+( [^]]+)?)]]/',
+                      function ($m) { return macro_token($m[1] ?? '', $m[3] ?? ''); },
+                      $text);
 
 }
 
 function parse_no_macros($text)
 {
-  return preg_replace('/\\[\\[([^] ]+( [^]]+)?)]]/e',
-                      "", $text, -1);
+  return preg_replace_callback('/\\[\\[([^] ]+( [^]]+)?)]]/',
+                      function ($m) { return ''; },
+                      $text);
 
 }
 
@@ -274,8 +287,9 @@ function macro_token($macro, $trail)
 
 function parse_transclude($text)
 {
-  $text2 = preg_replace('/%%([^%]+)%%/e',
-                        "transclude_token(q1('\\1'))", $text, -1);
+  $text2 = preg_replace_callback('/%%([^%]+)%%/',
+                        function ($m) { return transclude_token($m[1] ?? ''); },
+                        $text);
   if($text2 != $text)
     { $text2 = str_replace("\n", '', $text2); }
   return $text2;
@@ -322,25 +336,32 @@ function parse_textenhance($text)
     if (preg_match("/^(\*+)([^*].*)$/", $text, $match)) 
     {
        // Special case, since *'s at start of line is markup for lists
-       $return = $match[1] . 
-                 preg_replace("/(\*\*)([^*]+)\\1/e", 
-                              "pair_tokens('bold', q1('\\2'))", $match[2], -1);
+       $return = $match[1] .
+                 preg_replace_callback("/(\*\*)([^*]+)\\1/",
+                              function ($m) { return pair_tokens('bold', $m[2] ?? ''); },
+                              $match[2]);
     } 
     else 
     {
-       $return = preg_replace("/(\*\*)([^*]+)\\1/e", 
-                              "pair_tokens('bold', q1('\\2'))", $text, -1);
+       $return = preg_replace_callback("/(\*\*)([^*]+)\\1/",
+                              function ($m) { return pair_tokens('bold', $m[2] ?? ''); },
+                              $text);
     }
-    $return = preg_replace( "/(\/\/)([^\/]+)\\1/e", 
-                             "pair_tokens('italic', q1('\\2'))", $return, -1);
-    $return = preg_replace( "/(--)([^-]+)\\1/e", 
-                             "pair_tokens('del', q1('\\2'))", $return, -1);
-    $return = preg_replace( "/(\+\+)([^\+]+)\\1/e", 
-                             "pair_tokens('ins', q1('\\2'))", $return, -1);
-    $return = preg_replace( "/(\^\^)([^^]+)\\1/e", 
-                             "pair_tokens('superscript', q1('\\2'))", $return, -1);
-    $return = preg_replace( "/(,,)([^,]+)\\1/e", 
-                            "pair_tokens('subscript', q1('\\2'))", $return, -1);
+    $return = preg_replace_callback( "/(\/\/)([^\/]+)\\1/",
+                             function ($m) { return pair_tokens('italic', $m[2] ?? ''); },
+                             $return);
+    $return = preg_replace_callback( "/(--)([^-]+)\\1/",
+                             function ($m) { return pair_tokens('del', $m[2] ?? ''); },
+                             $return);
+    $return = preg_replace_callback( "/(\+\+)([^\+]+)\\1/",
+                             function ($m) { return pair_tokens('ins', $m[2] ?? ''); },
+                             $return);
+    $return = preg_replace_callback( "/(\^\^)([^^]+)\\1/",
+                             function ($m) { return pair_tokens('superscript', $m[2] ?? ''); },
+                             $return);
+    $return = preg_replace_callback( "/(,,)([^,]+)\\1/",
+                            function ($m) { return pair_tokens('subscript', $m[2] ?? ''); },
+                            $return);
     return $return; 
   } else { 
     return $text; 
@@ -349,20 +370,23 @@ function parse_textenhance($text)
 
 function parse_bold($text)
 {
-  return preg_replace("/'''(()|[^'].*)'''/Ue", "pair_tokens('bold', q1('\\1'))",
-                      $text, -1);
+  return preg_replace_callback("/'''(()|[^'].*)'''/U",
+                      function ($m) { return pair_tokens('bold', $m[1] ?? ''); },
+                      $text);
 }
 
 function parse_italic($text)
 {
-  return preg_replace("/''(()|[^'].*)''/Ue", "pair_tokens('italic', q1('\\1'))",
-                      $text, -1);
+  return preg_replace_callback("/''(()|[^'].*)''/U",
+                      function ($m) { return pair_tokens('italic', $m[1] ?? ''); },
+                      $text);
 }
 
 function parse_teletype($text)
 {
-  return preg_replace("/{{({*?.*}*?)}}/Ue",
-                      "pair_tokens('tt', q1('\\1'))", $text, -1);
+  return preg_replace_callback("/{{({*?.*}*?)}}/U",
+                      function ($m) { return pair_tokens('tt', $m[1] ?? ''); },
+                      $text);
 }
 
 function pair_tokens($type, $text, $blockElem=false)
@@ -388,21 +412,23 @@ function parse_newline($text)
   $last[1] = $text;
 
   // Lines not beginning with $FlgChr or beginning with $FlgChr! are paragraps
-  return preg_replace("/^(([^$FlgChr]|$FlgChr!).+)$/e",
-                      "pair_tokens('paragraph', q1('\\1'), true)", $text, -1);
+  return preg_replace_callback("/^(([^$FlgChr]|$FlgChr!).+)$/",
+                      function ($m) { return pair_tokens('paragraph', $m[1] ?? '', true); },
+                      $text);
 }
 
 function parse_horiz($text)
 {
-  return preg_replace("/-{4,}(\\n(\\r)?)?/e", "new_entity(array('hr'))",
-                      $text, -1);
+  return preg_replace_callback("/-{4,}(\\n(\\r)?)?/",
+                      function ($m) { return new_entity(array('hr')); },
+                      $text);
 }
 
 function parse_nowiki($text)
 {
-  return preg_replace("/```(.*)```/Ue",
-                      "new_entity(array('nowiki', parse_elements(q1('\\1'))))",
-                      $text, -1);
+  return preg_replace_callback("/```(.*)```/U",
+                      function ($m) { return new_entity(array('nowiki', parse_elements($m[1] ?? ''))); },
+                      $text);
 }
 
 function parse_raw_html($text)
@@ -584,7 +610,9 @@ function parse_htmlisms($text)
 function parse_elements($text)
 {
   global $FlgChr;
-  return preg_replace("/$FlgChr!?(\\d+)$FlgChr/e", "generate_element(q1('\\1'))", $text, -1);
+  return preg_replace_callback("/$FlgChr!?(\\d+)$FlgChr/",
+                      function ($m) { return generate_element($m[1]); },
+                      $text);
 }
 
 function generate_element($text)
@@ -651,12 +679,15 @@ function parse_diff_message($text)
 {
   global $FlgChr;
 
-  $text = preg_replace('/(^(' . $FlgChr . '\\d+' . $FlgChr . ')?)\\d[0-9,]*c[0-9,]*$/e',
-                       "q1('\\1').new_entity(array('diff_change'))", $text, -1);
-  $text = preg_replace('/(^(' . $FlgChr . '\\d+' . $FlgChr . ')?)\\d[0-9,]*a[0-9,]*$/e',
-                       "q1('\\1').new_entity(array('diff_add'))", $text, -1);
-  $text = preg_replace('/(^(' . $FlgChr . '\\d+' . $FlgChr . ')?)\\d[0-9,]*d[0-9,]*$/e',
-                       "q1('\\1').new_entity(array('diff_delete'))", $text, -1);
+  $text = preg_replace_callback('/(^(' . $FlgChr . '\\d+' . $FlgChr . ')?)\\d[0-9,]*c[0-9,]*$/',
+                       function ($m) { return ($m[1] ?? '').new_entity(array('diff_change')); },
+                       $text);
+  $text = preg_replace_callback('/(^(' . $FlgChr . '\\d+' . $FlgChr . ')?)\\d[0-9,]*a[0-9,]*$/',
+                       function ($m) { return ($m[1] ?? '').new_entity(array('diff_add')); },
+                       $text);
+  $text = preg_replace_callback('/(^(' . $FlgChr . '\\d+' . $FlgChr . ')?)\\d[0-9,]*d[0-9,]*$/',
+                       function ($m) { return ($m[1] ?? '').new_entity(array('diff_delete')); },
+                       $text);
 
   return $text;
 }
@@ -674,17 +705,25 @@ function parse_table($text)
       $pre = html_table_start($args[3]);
       $in_table = 1;
     }
-    $text = preg_replace('/\|\s+\|/e',
-                         "q1('|').new_entity(array('raw','&nbsp;')).q1('|')", 
+    $text = preg_replace_callback('/\|\s+\|/',
+                         function ($m) {
+                           return '|'.new_entity(array('raw','&nbsp;')).'|';
+                         },
                          $text);
-    $text = preg_replace('/^((\|\|+)(\{([^{}]+)\})?)(.*)\|\|\s*$/e',
-                         "new_entity(array('raw',html_table_row_start('\\4').
-                                                 html_table_cell_start(strlen('\\2')/2, '\\4'))).".
-                         "q1('\\5').new_entity(array('raw',html_table_cell_end().html_table_row_end()))",
-                         $text, -1);
-    $text = preg_replace('/((\|\|+)(\{([^{}]+)\})?)/e',
-                         "new_entity(array('raw',html_table_cell_end().html_table_cell_start(strlen('\\2')/2, '\\4')))",
-                         $text, -1);
+    $text = preg_replace_callback('/^((\|\|+)(\{([^{}]+)\})?)(.*)\|\|\s*$/',
+                         function ($m) {
+                           $opts = $m[4] ?? '';
+                           return new_entity(array('raw', html_table_row_start($opts).
+                                                 html_table_cell_start(strlen($m[2] ?? '')/2, $opts))).
+                                  ($m[5] ?? '').
+                                  new_entity(array('raw', html_table_cell_end().html_table_row_end()));
+                         },
+                         $text);
+    $text = preg_replace_callback('/((\|\|+)(\{([^{}]+)\})?)/',
+                         function ($m) {
+                           return new_entity(array('raw', html_table_cell_end().html_table_cell_start(strlen($m[2] ?? '')/2, $m[4] ?? '')));
+                         },
+                         $text);
   }
   else if($in_table)                    // Have exited table.
   {

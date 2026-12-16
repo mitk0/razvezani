@@ -32,7 +32,10 @@ function view_macro_category($args)
   {
     $parsed = parseText($args, array('parse_freelink', 'parse_wikiname'), '');
     $pagenames = array();
-    preg_replace('/' . $FlgChr . '!?(\\d+)' . $FlgChr . '/e', '$pagenames[]=$Entity[\\1][1]', $parsed);
+    preg_replace_callback('/' . $FlgChr . '!?(\\d+)' . $FlgChr . '/', function ($m) use (&$pagenames, &$Entity) {
+      $pagenames[] = $Entity[$m[1]][1];
+      return '';
+    }, $parsed);
     $list = $pagestore->givenpages($pagenames);
   }
 
@@ -166,7 +169,7 @@ function view_macro_wanted($args)
 
   // Check for CurlyOptions, and split them
   preg_match("/^(?:\s*{([^]]*)})?\s*(.*)$/", $args, $arg);
-  $options = split(',', $arg[1]);
+  $options = explode(',', $arg[1]);
   $search = $arg[2];
 
   // Defaults
@@ -174,7 +177,7 @@ function view_macro_wanted($args)
 
   // Parse options
   foreach ($options as $opt) {
-    list($name, $value) = split('=', $opt);
+    list($name, $value) = explode('=', $opt);
     $name=strtolower($name);
     if (preg_match("/^or/i", $name)) {  // ORigin  - Displays origin of wanted pages
       $displayOrigin = !($value == 'false');
@@ -253,7 +256,7 @@ function view_macro_titlesearch($args)
 
   // Check for CurlyOptions, and split them
   preg_match("/^(?:\s*{([^]]*)})?\s*(.*)$/", $args, $arg);
-  $options = split(',', $arg[1]);
+  $options = explode(',', $arg[1]);
   $search = $arg[2];
   $text = ""; // added by fry
 
@@ -263,7 +266,7 @@ function view_macro_titlesearch($args)
   // Parse options
   $sort = 'title ASC';
   foreach ($options as $opt) {
-    list($name, $value) = split('=', $opt);
+    list($name, $value) = explode('=', $opt);
     $name=strtolower(trim($name));
     if (preg_match("/^st/", $name)) { // STyle - Adds a style-attribute
       $style = $value;

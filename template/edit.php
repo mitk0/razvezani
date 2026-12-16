@@ -60,7 +60,7 @@ function template_edit($args)
 [http://domena.com/povezava <a href="http://razvezanijezik.org/?page=Kako+naj+se+lotim%3F">zunanji link</a>]
 </tr></td></table>
 Ključne besede:  <input type="text" name="keywords" size="40" value="<?php
-if (ereg("/pripomni$", $args['page'])) {
+if (preg_match("#/pripomni$#", $args['page'])) {
 	print "PosebnaStran";
 } else {
 	print $args['keywords'];
@@ -69,8 +69,8 @@ if (ereg("/pripomni$", $args['page'])) {
 <br />
 <div class="g-recaptcha" data-sitekey="6LfgrgsUAAAAAIcbsy-GA-eALUjzEHJCLej_99w2"></div>
 <script src='https://www.google.com/recaptcha/api.js?hl=sl'></script>
-<? if (empty($UserName)) { ?><br />
-Ne želim, da se prikazuje moj ip naslov: <input type="checkbox" name="noip"><? } ?>
+<?php if (empty($UserName)) { ?><br />
+Ne želim, da se prikazuje moj ip naslov: <input type="checkbox" name="noip"><?php } ?>
 </div>
 </form>
 </div>

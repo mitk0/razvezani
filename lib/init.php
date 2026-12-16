@@ -18,51 +18,42 @@ $RemTbl = $DBTablePrefix . 'remote_pages';
 
 $FlgChr = chr(255);                     // Flag character for parse engine.
 
-$pagestore = new PageStore();
-$db = $pagestore->dbh;
-
-$Entity = array();                      // Global parser entity list.
-
-$RefList = array(); // Array of referenced links, see view_macro_reflist
-// Strip slashes from incoming variables.
-
-if(get_magic_quotes_gpc())
-{
-  $document = stripslashes($document);
-  $categories = stripslashes($categories);
-  $comment = stripslashes($comment);
-  $page = stripslashes($page);
-}
-
-// Read user preferences from cookie.
-
-$prefstr = isset($_COOKIE[$CookieName])
-           ? $_COOKIE[$CookieName] : '';
-
-// Choose a textual language for this wiki
+// Language constants are used if the database connection fails.
 if (defined("LANGUAGE_CODE")) { // added quotes around string by fry
   require('lang/lang_'. LANGUAGE_CODE . '.php');
 } else {
   require('lang/default.php');
 }
 
+$pagestore = new PageStore();
+$db = $pagestore->dbh;
+
+$Entity = array();                      // Global parser entity list.
+
+$RefList = array(); // Array of referenced links, see view_macro_reflist
+
+// Read user preferences from cookie.
+
+$prefstr = isset($_COOKIE[$CookieName])
+           ? $_COOKIE[$CookieName] : '';
+
 if(!empty($prefstr))
 {
-  if(ereg("rows=([[:digit:]]+)", $prefstr, $result))
+  if(preg_match("/rows=([[:digit:]]+)/", $prefstr, $result))
     { $EditRows = $result[1]; }
-  if(ereg("cols=([[:digit:]]+)", $prefstr, $result))
+  if(preg_match("/cols=([[:digit:]]+)/", $prefstr, $result))
     { $EditCols = $result[1]; }
-  if(ereg("user=([^&]*)", $prefstr, $result))
+  if(preg_match("/user=([^&]*)/", $prefstr, $result))
     { $UserName = urldecode($result[1]); }
-  if(ereg("days=([[:digit:]]+)", $prefstr, $result))
+  if(preg_match("/days=([[:digit:]]+)/", $prefstr, $result))
     { $DayLimit = $result[1]; }
-  if(ereg("auth=([[:digit:]]+)", $prefstr, $result))
+  if(preg_match("/auth=([[:digit:]]+)/", $prefstr, $result))
     { $AuthorDiff = $result[1]; }
-  if(ereg("min=([[:digit:]]+)", $prefstr, $result))
+  if(preg_match("/min=([[:digit:]]+)/", $prefstr, $result))
     { $MinEntries = $result[1]; }
-  if(ereg("hist=([[:digit:]]+)", $prefstr, $result))
+  if(preg_match("/hist=([[:digit:]]+)/", $prefstr, $result))
     { $HistMax = $result[1]; }
-  if(ereg("tzoff=(-?[[:digit:]]+)", $prefstr, $result))
+  if(preg_match("/tzoff=(-?[[:digit:]]+)/", $prefstr, $result))
     { $TimeZoneOff = $result[1]; }
 }
 

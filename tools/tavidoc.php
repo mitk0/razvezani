@@ -22,12 +22,12 @@ require_once('parse/html.php');
 require_once('parse/transforms.php');
 
 // TaviDoc defaults
-static	$TDOutputPath		= 'tavidoc/';
-static	$TDTemplateFile		= 'tavidoc.template.html';
+$TDOutputPath		= 'tavidoc/';
+$TDTemplateFile		= 'tavidoc.template.html';
 $TDPageQueue			= array();
 
 // Tavi defaults
-static 	$CustomParseEngine 	= array('parse_elem_flag',
+$CustomParseEngine 	= array('parse_elem_flag',
 					'parse_raw_html',
 					'custom_parse_hyperlink_description',
 					'parse_hyperlink',
@@ -62,8 +62,13 @@ if (!isset($page))
 $TDTemplate = join('', file($TDTemplateFile));
 
 // Open the database
-mysql_connect($DBServer, $DBUser, $DBPasswd);
-mysql_select_db($DBName);
+mysqli_report(MYSQLI_REPORT_OFF);
+$TDLink = mysqli_connect($DBServer, $DBUser, $DBPasswd);
+if($TDLink === false)
+  die('Database connection failed');
+if(mysqli_select_db($TDLink, $DBName) == false)
+  die('Database selection failed');
+mysqli_set_charset($TDLink, 'latin1');
 
 // Report
 echo 'Processing configuration page <a href="',
@@ -125,7 +130,7 @@ while ($i < count($TDPageQueue))
 }
 
 // Close the database
-mysql_close();
+mysqli_close($TDLink);
 
 echo "</ol>\n", "Succesfully completed.\n";
 
@@ -145,7 +150,8 @@ function filename($Title)
 // Die with a nice error
 function query_error($sql)
 {
-  die('<big>MySQL Error '.mysql_errno().': '.mysql_error()
+  global $TDLink;
+  die('<big>MySQL Error '.mysqli_errno($TDLink).': '.mysqli_error($TDLink)
     .'</big><br /><code>'.nl2br($sql).'</code>');
 }
 
@@ -153,17 +159,17 @@ function query_error($sql)
 // Extract the body from a page
 function query_page_body($Title)
 {
-  global $DBTablePrefix;
+  global $DBTablePrefix, $TDLink;
 
-  $Title = mysql_escape_string($Title);
+  $Title = mysqli_real_escape_string($TDLink, $Title);
 
   $sql	= 'select body
 	   from '.$DBTablePrefix."pages
 	   where title = '$Title'
 	   order by version desc";
-  $qid	= mysql_query($sql)	or query_error($sql);
-  $row	= mysql_fetch_row($qid)	or query_error($sql);
-  mysql_free_result($qid)	or query_error($sql);
+  $qid	= mysqli_query($TDLink, $sql)	or query_error($sql);
+  $row	= mysqli_fetch_row($qid)	or query_error($sql);
+  mysqli_free_result($qid)	or query_error($sql);
 
   return $row[0];
 }
@@ -172,16 +178,16 @@ function query_page_body($Title)
 // Query the Wiki whether a page exists with given title
 function query_page_exists($Title)
 {
-  global $DBTablePrefix;
+  global $DBTablePrefix, $TDLink;
 
-  $Title = mysql_escape_string($Title);
+  $Title = mysqli_real_escape_string($TDLink, $Title);
 
   $sql	= 'select count(*)
 	   from '.$DBTablePrefix."pages
 	   where title = '$Title'";
-  $qid	= mysql_query($sql)	or query_error($sql);
-  $row	= mysql_fetch_row($qid) or query_error($sql);
-  mysql_free_result($qid)	or query_error($sql);
+  $qid	= mysqli_query($TDLink, $sql)	or query_error($sql);
+  $row	= mysqli_fetch_row($qid) or query_error($sql);
+  mysqli_free_result($qid)	or query_error($sql);
 
   return($row[0] > 0? TRUE : FALSE);
 }
@@ -199,8 +205,9 @@ function custom_parse_hyperlink_description($text)
 {
   global $UrlPtn;
 
-  return preg_replace("/\\[($UrlPtn) ([^]]+)]/e",
-    "url_token(q1('\\1'), q1('\\4'))", $text, -1);
+  return preg_replace_callback("/\\[($UrlPtn) ([^]]+)]/",
+    function ($m) { return url_token($m[1] ?? '', $m[4] ?? ''); },
+    $text);
 }
 
 //------------------------------------------------------------------------
@@ -239,10 +246,12 @@ function custom_display_html_ref($page, $appearance, $hover = '',
 // Custom parser which strips of the braces from links
 function custom_parse_freelink($text)
 {
-  return preg_replace(
-    "/\\(\\(([-A-Za-z0-9 _+\\/.,;:!?'\"\\[\\]\\{\\}&\xc0-\xff]+)()()\\)\\)/e",
-    "freelink_token(q1('\\1'), q1('\\2'), '\\3', '')",
-    $text, -1);
+  return preg_replace_callback(
+    "/\\(\\(([-A-Za-z0-9 _+\\/.,;:!?'\"\\[\\]\\{\\}&\xc0-\xff]+)()()\\)\\)/",
+    function ($m) {
+      return freelink_token($m[1] ?? '', $m[2] ?? '', $m[3] ?? '', '', '');
+    },
+    $text);
 }
 
 //------------------------------------------------------------------------

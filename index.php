@@ -6,7 +6,7 @@ function time_sort($a,$b) {
   return $a['time']<$b['time'] ? 1 : ($a['time']>$b['time'] ? -1 : 0);
 }
 
-if ($_GET['mitko']=='db') {
+if (($_GET['mitko'] ?? '') === 'db') {
   $qrys = $pagestore->dbh->qrys;
   uasort($qrys,time_sort);
 	echo "<pre>".print_r($qrys,1)."</pre>";
