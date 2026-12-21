@@ -23,7 +23,7 @@ function action_view()
 
   gen_headers($pg->time);
 
-  if (array_key_exists("keywords", $pg)) {
+  if (property_exists($pg, "keywords")) {
     $keywords = $pg->keywords;
   } else {
     $keywords = null;
