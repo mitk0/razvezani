@@ -361,8 +361,10 @@ function view_macro_titlesearch($args)
   	  $kwds = $page[8];
   	  if ($kwds) {
   			$kwds = explode(',',$kwds);
-  			foreach ($kwds as $kwd) 
-  				if (trim($kwd)) $kwda[trim($kwd)]++;
+  			foreach ($kwds as $kwd) {
+  				$kwd = trim($kwd);
+  				if ($kwd) $kwda[$kwd] = ($kwda[$kwd] ?? 0) + 1;
+  			}
   		}
 	 	}
 	 	arsort($kwda);
