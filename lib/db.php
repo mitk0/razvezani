@@ -11,14 +11,18 @@ class WikiDB
   function __construct($persistent, $server, $user, $pass, $database)
   {
     mysqli_report(MYSQLI_REPORT_OFF);
+    // mysql_* treated an empty host as localhost. mysqli rejects the
+    // persistent prefix alone, so "p:" is not a valid address.
+    if($server === '' || $server === null)
+      { $server = 'localhost'; }
     $host = $persistent ? 'p:'.$server : $server;
     $this->handle = mysqli_connect($host, $user, $pass);
 
     if($this->handle === false)
-      { die(LIB_ErrorDatabaseConnect); }
+      { die(defined('LIB_ErrorDatabaseConnect') ? LIB_ErrorDatabaseConnect : 'Error connecting to database.'); }
 
     if(mysqli_select_db($this->handle, $database) == false)
-      { die(LIB_ErrorDatabaseSelect); }
+      { die(defined('LIB_ErrorDatabaseSelect') ? LIB_ErrorDatabaseSelect : 'Error selecting database.'); }
 
     // Old mysql_* clients did not SET NAMES. mysqli on PHP 8 defaults to
     // utf8mb4, which would reinterpret bytes stored under that client.
