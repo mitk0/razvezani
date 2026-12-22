@@ -24,9 +24,9 @@ class WikiDB
     if(mysqli_select_db($this->handle, $database) == false)
       { die(defined('LIB_ErrorDatabaseSelect') ? LIB_ErrorDatabaseSelect : 'Error selecting database.'); }
 
-    // Old mysql_* clients did not SET NAMES. mysqli on PHP 8 defaults to
-    // utf8mb4, which would reinterpret bytes stored under that client.
-    mysqli_set_charset($this->handle, 'latin1');
+    // Pages are UTF-8. MySQL latin1 is cp1252, which keeps š and ž and
+    // replaces č, ć, and đ with '?'.
+    mysqli_set_charset($this->handle, 'utf8mb4');
 
     if(($_GET['mitko'] ?? '') === 'db') $this->qrys = array();
   }

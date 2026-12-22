@@ -68,7 +68,7 @@ if($TDLink === false)
   die('Database connection failed');
 if(mysqli_select_db($TDLink, $DBName) == false)
   die('Database selection failed');
-mysqli_set_charset($TDLink, 'latin1');
+mysqli_set_charset($TDLink, 'utf8mb4');
 
 // Report
 echo 'Processing configuration page <a href="',
